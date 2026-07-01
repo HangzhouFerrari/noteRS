@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NoteRS</title>
+<meta name="theme-color" content="#1A2A38">
+
+<!-- Voorkomt een flits van het verkeerde thema vóórdat app.js geladen is -->
+<script>
+  (function () {
+    try {
+      var raw = localStorage.getItem('noters_settings');
+      var s = raw ? JSON.parse(raw) : null;
+      var theme = (s && s.theme) || 'system';
+      var dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.add(dark ? 'theme-dark' : 'theme-light');
+      if (s && s.font === 'roboto') document.documentElement.classList.add('font-roboto');
+    } catch (e) { /* geen opgeslagen instellingen, val terug op standaard CSS */ }
+  })();
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=EB+Garamond:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css">
+
+<!-- Officiële Material 3 Web Components (@material/web), zonder build-stap via CDN -->
+<script type="importmap">
+{
+  "imports": {
+    "@material/web/": "https://esm.run/@material/web/"
+  }
+}
+</script>
+<script type="module">
+  import '@material/web/all.js';
+  import { styles as typescaleStyles } from '@material/web/typography/md-typescale-styles.js';
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, typescaleStyles.styleSheet];
+</script>
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="topbar">
+    <div class="topbar-actions">
+      <md-icon-button id="trash-btn" aria-label="Prullenbak">
+        <md-icon>delete</md-icon>
+      </md-icon-button>
+      <md-icon-button id="settings-btn" aria-label="Instellingen">
+        <md-icon>settings</md-icon>
+      </md-icon-button>
+    </div>
+  </header>
+
+  <main class="home-main">
+    <div class="logo-wrap">
+      <svg class="logo" viewBox="0 0 360 84" role="img" aria-label="NoteRS">
+        <text x="50%" y="60" text-anchor="middle" class="logo-text">NoteRS</text>
+      </svg>
+    </div>
+
+    <div class="action-row" id="action-row">
+      <md-outlined-text-field
+        id="search-field"
+        class="search-field hidden"
+        type="text"
+        placeholder="Doorzoek je notities">
+        <md-icon slot="leading-icon">search</md-icon>
+      </md-outlined-text-field>
+
+      <md-filled-button id="new-note-btn">
+        <md-icon slot="icon">add</md-icon>
+        Nieuwe notitie
+      </md-filled-button>
+    </div>
+
+    <section class="note-section" aria-label="Notities">
+      <ul class="note-list hidden" id="note-list"></ul>
+
+      <div class="empty-state" id="empty-state">
+        <md-icon class="empty-icon">description</md-icon>
+        <p class="empty-title">Nog geen notities</p>
+        <p class="empty-body md-typescale-body-medium">Maak je eerste notitie aan om te beginnen.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Nieuwe notitie -->
+<md-dialog id="new-note-dialog">
+  <div slot="headline">Nieuwe notitie</div>
+  <form id="new-note-form" slot="content" method="dialog">
+    <md-outlined-text-field
+      id="new-note-title"
+      label="Titel"
+      autofocus
+      required>
+    </md-outlined-text-field>
+  </form>
+  <div slot="actions">
+    <md-text-button type="button" id="new-note-cancel-btn">Annuleren</md-text-button>
+    <md-filled-button form="new-note-form" value="create">Aanmaken</md-filled-button>
+  </div>
+</md-dialog>
+
+<!-- Prullenbak -->
+<md-dialog id="trash-dialog" class="trash-dialog">
+  <div slot="headline" class="trash-headline">
+    <span>Prullenbak</span>
+    <md-text-button id="trash-select-toggle">Selecteren</md-text-button>
+  </div>
+  <div slot="content" class="trash-content">
+    <ul class="trash-list hidden" id="trash-list"></ul>
+    <div class="empty-state" id="trash-empty-state">
+      <md-icon class="empty-icon">delete</md-icon>
+      <p class="empty-title">Prullenbak is leeg</p>
+      <p class="empty-body md-typescale-body-medium">Verwijderde notities verschijnen hier en worden na 30 dagen definitief gewist.</p>
+    </div>
+  </div>
+  <div slot="actions" id="trash-actions">
+    <md-text-button id="trash-close-btn">Sluiten</md-text-button>
+  </div>
+</md-dialog>
+
+<!-- Instellingen -->
+<md-dialog id="settings-dialog" class="settings-dialog">
+  <div slot="headline">Instellingen</div>
+  <div slot="content" class="settings-content">
+    <nav class="settings-nav" aria-label="Instellingen onderdelen">
+      <button class="settings-nav-item active" data-panel="weergave" type="button">
+        <md-icon>palette</md-icon> Weergave
+      </button>
+      <button class="settings-nav-item" data-panel="data" type="button">
+        <md-icon>folder_managed</md-icon> Data
+      </button>
+    </nav>
+
+    <div class="settings-panels">
+      <section class="settings-panel" data-panel="weergave">
+        <h3 class="settings-heading">Thema</h3>
+        <div class="radio-row" role="radiogroup" aria-label="Thema">
+          <label><md-radio name="theme" value="system" touch-target="wrapper" checked></md-radio> Systeem</label>
+          <label><md-radio name="theme" value="light" touch-target="wrapper"></md-radio> Licht</label>
+          <label><md-radio name="theme" value="dark" touch-target="wrapper"></md-radio> Donker</label>
+        </div>
+
+        <div class="setting-row hidden" id="dark-bg-row">
+          <div class="setting-text">
+            <p class="setting-label">Achtergrond van de notitiepagina</p>
+            <p class="setting-helper md-typescale-body-small">Laat de pagina van een notitie wit blijven, zoals papier, ook als de rest van de app donker is.</p>
+          </div>
+          <div class="radio-row" role="radiogroup" aria-label="Achtergrond van de notitiepagina">
+            <label><md-radio name="dark-bg" value="zwart" touch-target="wrapper" checked></md-radio> Donker</label>
+            <label><md-radio name="dark-bg" value="wit" touch-target="wrapper"></md-radio> Wit</label>
+          </div>
+        </div>
+
+        <md-divider></md-divider>
+
+        <div class="setting-row hidden" id="system-accent-row">
+          <div class="setting-text">
+            <p class="setting-label">Systeemkleuren volgen</p>
+            <p class="setting-helper md-typescale-body-small" id="system-accent-helper"></p>
+          </div>
+          <md-switch id="system-accent-switch" selected></md-switch>
+        </div>
+
+        <md-divider id="system-accent-divider" class="hidden"></md-divider>
+
+        <div class="setting-row-column" id="accent-color-row">
+          <p class="setting-label">Accentkleur</p>
+          <p class="setting-helper md-typescale-body-small">Alleen van toepassing als "Systeemkleuren volgen" uit staat.</p>
+          <div class="accent-swatch-row">
+            <button type="button" class="accent-swatch active" data-accent="standaard" style="--swatch-color:#35597D" title="Standaard" aria-label="Standaard"></button>
+            <button type="button" class="accent-swatch" data-accent="groen" style="--swatch-color:#2E6B4F" title="Groen" aria-label="Groen"></button>
+            <button type="button" class="accent-swatch" data-accent="paars" style="--swatch-color:#6750A4" title="Paars" aria-label="Paars"></button>
+            <button type="button" class="accent-swatch" data-accent="roze" style="--swatch-color:#984063" title="Roze" aria-label="Roze"></button>
+            <button type="button" class="accent-swatch" data-accent="oranje" style="--swatch-color:#9C4500" title="Oranje" aria-label="Oranje"></button>
+            <button type="button" class="accent-swatch" data-accent="teal" style="--swatch-color:#006A6A" title="Teal" aria-label="Teal"></button>
+            <button type="button" class="accent-swatch" data-accent="rood" style="--swatch-color:#904A42" title="Rood" aria-label="Rood"></button>
+            <button type="button" class="accent-swatch" data-accent="indigo" style="--swatch-color:#4F5B92" title="Indigo" aria-label="Indigo"></button>
+          </div>
+        </div>
+
+        <md-divider></md-divider>
+
+        <h3 class="settings-heading">Lettertype</h3>
+        <div class="radio-row" role="radiogroup" aria-label="Lettertype">
+          <label><md-radio name="font" value="dmsans" touch-target="wrapper" checked></md-radio> DM Sans</label>
+          <label><md-radio name="font" value="roboto" touch-target="wrapper"></md-radio> Roboto</label>
+        </div>
+      </section>
+
+      <section class="settings-panel hidden" data-panel="data">
+        <h3 class="settings-heading">Standaard zoekmachine</h3>
+        <p class="setting-helper md-typescale-body-small">Wordt gebruikt in de mini-browser van de editor.</p>
+        <md-outlined-select id="search-engine-select" label="Zoekmachine" class="settings-select">
+          <md-select-option value="google" selected>
+            <div slot="headline">Google</div>
+          </md-select-option>
+          <md-select-option value="bing">
+            <div slot="headline">Bing</div>
+          </md-select-option>
+          <md-select-option value="duckduckgo">
+            <div slot="headline">DuckDuckGo</div>
+          </md-select-option>
+          <md-select-option value="startpage">
+            <div slot="headline">Startpage</div>
+          </md-select-option>
+        </md-outlined-select>
+
+        <md-divider></md-divider>
+
+        <h3 class="settings-heading">Importeren</h3>
+        <p class="setting-helper md-typescale-body-small">Importeer een .ntrs-bestand als nieuwe notitie.</p>
+        <input type="file" id="import-input" accept=".ntrs" class="hidden">
+        <md-outlined-button id="import-btn">
+          <md-icon slot="icon">upload</md-icon>
+          .ntrs-bestand importeren
+        </md-outlined-button>
+
+        <md-divider></md-divider>
+
+        <h3 class="settings-heading">Gegevens wissen</h3>
+        <p class="setting-helper md-typescale-body-small">Verwijdert alle notities, de prullenbak en je instellingen permanent van dit apparaat.</p>
+        <md-filled-button id="wipe-data-btn" class="danger-button">
+          <md-icon slot="icon">warning</md-icon>
+          Alle gegevens wissen
+        </md-filled-button>
+      </section>
+    </div>
+  </div>
+  <div slot="actions">
+    <md-text-button id="settings-close-btn">Sluiten</md-text-button>
+  </div>
+</md-dialog>
+
+<!-- Bevestiging: alles wissen -->
+<md-dialog id="confirm-wipe-dialog" type="alert">
+  <div slot="headline">Alle gegevens wissen?</div>
+  <div slot="content" class="md-typescale-body-medium">
+    Dit verwijdert direct en blijvend alle notities, de prullenbak en je instellingen van dit apparaat. Dit kan niet ongedaan worden gemaakt.
+  </div>
+  <div slot="actions">
+    <md-text-button id="confirm-wipe-cancel">Annuleren</md-text-button>
+    <md-filled-button id="confirm-wipe-confirm" class="danger-button">Wissen</md-filled-button>
+  </div>
+</md-dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

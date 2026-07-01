@@ -1,0 +1,963 @@
+/* =====================================================================
+   NoteRS — editor.css
+   Vult style.css aan met editor-specifieke layout. Kleurtokens, fonts en
+   dialoogvormgeving komen al uit style.css; hier alleen structuur.
+   ===================================================================== */
+
+html, body.editor-body {
+  height: 100%;
+  overflow: hidden; /* de panes regelen hun eigen scroll */
+}
+
+.editor-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--md-sys-color-surface);
+}
+
+/* ---------------------------------------------------------------------
+   Topbar
+   --------------------------------------------------------------------- */
+.editor-topbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+.editor-topbar-start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.editor-logo-text {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--md-sys-color-primary);
+  flex: 0 0 auto;
+}
+.editor-note-title {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-left: 1px solid var(--md-sys-color-outline-variant);
+  padding-left: 10px;
+  min-width: 0;
+}
+.editor-topbar-end md-outlined-button {
+  --md-sys-shape-corner-full: 999px;
+}
+#split-toggle-btn.active {
+  --md-outlined-button-label-text-color: var(--md-sys-color-on-secondary-container);
+  --md-outlined-button-icon-color: var(--md-sys-color-on-secondary-container);
+  --md-outlined-button-outline-color: var(--md-sys-color-secondary);
+  background: var(--md-sys-color-secondary-container);
+}
+
+@media (max-width: 560px) {
+  .editor-logo-text { display: none; }
+}
+
+/* ---------------------------------------------------------------------
+   Opslaan: vuile-statusindicator + toast
+   --------------------------------------------------------------------- */
+.save-btn-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.save-dirty-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--md-sys-color-tertiary);
+  border: 1.5px solid var(--md-sys-color-surface);
+  pointer-events: none;
+}
+
+.save-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%) translateY(8px);
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 10px 20px;
+  border-radius: var(--md-sys-shape-corner-full);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  z-index: 50;
+  opacity: 0;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+.save-toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ---------------------------------------------------------------------
+   Exporteren
+   --------------------------------------------------------------------- */
+.export-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: min(360px, 80vw);
+}
+.export-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-low);
+  padding: 12px 16px;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font-body);
+}
+.export-option:hover,
+.export-option:focus-visible {
+  background: var(--md-sys-color-surface-container);
+  border-color: var(--md-sys-color-outline);
+}
+.export-option-icon {
+  color: var(--md-sys-color-primary);
+  font-size: 28px;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+}
+.export-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.export-option-title {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--md-sys-color-on-surface);
+}
+.export-option-desc {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ---------------------------------------------------------------------
+   Opmaaklint (subset: afbeelding + pen-modus)
+   --------------------------------------------------------------------- */
+.editor-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+  flex-wrap: wrap;
+}
+.toolbar-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--md-sys-color-outline-variant);
+  margin: 0 6px;
+}
+
+/* ---------------------------------------------------------------------
+   DIV-dropdowns (MS Word-stijl) voor Lettertype, Lettergrootte en Kleuren
+   --------------------------------------------------------------------- */
+.toolbar-popover-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.toolbar-dropdown-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 0 8px 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font-size: 13px;
+  max-width: 130px;
+  cursor: pointer;
+}
+.toolbar-dropdown-btn span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.toolbar-dropdown-btn:hover {
+  background: var(--md-sys-color-surface-container-high);
+}
+.toolbar-dropdown-btn[aria-expanded='true'] {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.toolbar-dropdown-caret {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.toolbar-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  padding: 6px;
+}
+
+.toolbar-popover-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+  max-height: 280px;
+  overflow-y: auto;
+  gap: 1px;
+}
+.toolbar-popover-narrow {
+  min-width: 64px;
+}
+
+.toolbar-popover-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  border-radius: var(--md-sys-shape-corner-small);
+  padding: 8px 10px;
+  font-size: 14px;
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+}
+.toolbar-popover-option:hover {
+  background: var(--md-sys-color-surface-container-high);
+}
+.toolbar-popover-option.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+/* ---------------------------------------------------------------------
+   Lettergrootte-stepper
+   --------------------------------------------------------------------- */
+.font-size-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+.font-size-step-btn {
+  --md-icon-button-icon-size: 16px;
+  --md-icon-button-state-layer-width: 28px;
+  --md-icon-button-state-layer-height: 28px;
+}
+.font-size-input {
+  width: 40px;
+  height: 28px;
+  text-align: center;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--font-body);
+  font-size: 13px;
+  margin: 0 2px;
+  -moz-appearance: textfield;
+}
+.font-size-input::-webkit-outer-spin-button,
+.font-size-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+#font-size-menu-btn {
+  --md-icon-button-icon-size: 18px;
+  --md-icon-button-state-layer-width: 24px;
+  --md-icon-button-state-layer-height: 28px;
+}
+
+/* ---------------------------------------------------------------------
+   Stijl-knoppen (vet/cursief/onderstreept/doorhalen) actieve status
+   --------------------------------------------------------------------- */
+.editor-toolbar md-icon-button[toggle][selected] {
+  background: var(--md-sys-color-secondary-container);
+  border-radius: 999px;
+  --md-icon-button-icon-color: var(--md-sys-color-on-secondary-container);
+}
+
+/* ---------------------------------------------------------------------
+   Tekstkleur / Markeringskleur knoppen + popovers
+   --------------------------------------------------------------------- */
+.text-color-swatch-icon {
+  position: relative;
+  display: inline-flex;
+}
+.text-color-indicator {
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  transform: translateX(-50%);
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.text-color-indicator.is-auto {
+  background: linear-gradient(90deg, #1A2A38 0 50%, #ffffff 50% 100%);
+  outline: 1px solid var(--md-sys-color-outline-variant);
+}
+.text-color-indicator.is-none {
+  background: repeating-linear-gradient(45deg, var(--md-sys-color-outline) 0 2px, transparent 2px 4px);
+}
+
+.toolbar-popover-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 150px;
+}
+.color-popover-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.color-popover-recent:empty {
+  display: none;
+}
+.color-custom-row {
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  padding-top: 6px;
+}
+.color-custom-text {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.pen-swatch-auto {
+  background: linear-gradient(135deg, #1A2A38 0 50%, #ffffff 50% 100%);
+}
+.pen-swatch-none {
+  background: var(--md-sys-color-surface-container-lowest);
+  background-image: repeating-linear-gradient(45deg, var(--md-sys-color-outline) 0 2px, transparent 2px 5px);
+}
+
+.pen-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 8px;
+  flex-wrap: wrap;
+}
+
+.pen-color-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pen-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background: var(--swatch-color);
+  cursor: pointer;
+  padding: 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+.pen-swatch.active {
+  border-color: var(--md-sys-color-primary);
+}
+.pen-swatch:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+.pen-custom-color-label {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--md-sys-color-outline);
+  cursor: pointer;
+}
+.pen-custom-color-label input[type='color'] {
+  width: 32px;
+  height: 32px;
+  margin: -4px;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  background: none;
+}
+
+.pen-width-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 160px;
+}
+.pen-width-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.pen-width-row md-slider {
+  flex: 1 1 auto;
+  min-width: 90px;
+}
+.pen-width-value {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  min-width: 32px;
+  text-align: right;
+}
+
+/* ---------------------------------------------------------------------
+   Split-screen
+   --------------------------------------------------------------------- */
+.split-container {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: row;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.minibrowser-pane {
+  display: none; /* alleen zichtbaar wanneer split-screen actief is */
+  flex-direction: column;
+  flex: 0 0 40%;
+  min-width: 240px;
+  border-right: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+  overflow: hidden;
+}
+
+.splitter {
+  display: none;
+  flex: 0 0 6px;
+  background: var(--md-sys-color-outline-variant);
+  cursor: col-resize;
+  touch-action: none;
+  position: relative;
+}
+.splitter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: 0 -4px;
+}
+.splitter:hover,
+.splitter:active {
+  background: var(--md-sys-color-primary);
+}
+
+.note-pane {
+  flex: 1 1 100%;
+  min-width: 0;
+  overflow: auto;
+  background: var(--md-sys-color-surface);
+  position: relative;
+}
+
+.split-container.split-active .minibrowser-pane,
+.split-container.split-active .splitter {
+  display: flex;
+}
+.split-container.split-active .note-pane {
+  flex: 1 1 60%;
+}
+
+@media (max-width: 768px) {
+  .split-container.split-active {
+    flex-direction: column-reverse;
+  }
+  .split-container.split-active .splitter {
+    flex-basis: 6px;
+    width: 100%;
+    cursor: row-resize;
+  }
+  .split-container.split-active .minibrowser-pane {
+    border-right: none;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    min-height: 140px;
+  }
+  .split-container.split-active .minibrowser-pane,
+  .split-container.split-active .note-pane {
+    flex-basis: 50%;
+    min-width: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Mini-browser
+   --------------------------------------------------------------------- */
+.minibrowser-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+.minibrowser-search-icon {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 20px;
+  flex: 0 0 auto;
+}
+.minibrowser-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--font-body);
+  font-size: 14px;
+  padding: 8px 14px;
+  outline: none;
+}
+.minibrowser-input:focus-visible {
+  border-color: var(--md-sys-color-primary);
+}
+
+.minibrowser-frame-wrap {
+  flex: 1 1 auto;
+  position: relative;
+  min-height: 0;
+}
+.minibrowser-frame {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+  background: var(--md-sys-color-surface-container-lowest);
+}
+.minibrowser-frame.hidden {
+  display: none;
+}
+.minibrowser-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--md-sys-color-on-surface-variant);
+  text-align: center;
+  padding: 0 24px;
+}
+.minibrowser-placeholder-icon {
+  font-size: 36px;
+  width: 36px;
+  height: 36px;
+  color: var(--md-sys-color-outline);
+}
+
+.minibrowser-hint {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  color: var(--md-sys-color-on-surface-variant);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+/* ---------------------------------------------------------------------
+   Zoom-control (rechtsonder in het notitie-paneel)
+   --------------------------------------------------------------------- */
+.zoom-control {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  padding: 3px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  z-index: 15;
+  width: fit-content;
+}
+.zoom-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  padding: 0;
+}
+.zoom-btn md-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+.zoom-btn:hover {
+  background: var(--md-sys-color-surface-container-highest);
+}
+.zoom-level-label {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  min-width: 38px;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* ---------------------------------------------------------------------
+   Notitiepagina wit houden in donkere modus ("papier"-optie)
+   Instellingen > Weergave > "Achtergrond van de notitiepagina". Werkt via
+   scoping van de M3-tokens op #editor-page-wrapper zelf: alleen de pagina
+   (en alles daarbinnen: tekst, afbeeldingen) krijgt lichte kleuren: de
+   omliggende donkere UI (opmaaklint, header, mini-browser, zoom-control)
+   blijft gewoon donker.
+   --------------------------------------------------------------------- */
+html.theme-dark.page-bg-wit #editor-page-wrapper {
+  --md-sys-color-surface-container-lowest: #FFFFFF;
+  --md-sys-color-on-surface: #1A1C1E;
+  --md-sys-color-on-surface-variant: #44474C;
+  --md-sys-color-outline: #74777C;
+  --md-sys-color-outline-variant: #C4C6CC;
+}
+
+/* ---------------------------------------------------------------------
+   Werkveld (document)
+   --------------------------------------------------------------------- */
+.editor-page-wrapper {
+  position: relative;
+  max-width: 760px;
+  margin: 32px auto 120px;
+  min-height: calc(100vh - 220px);
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  /* Staat native verticaal/horizontaal vegen toe (note-pane blijft
+     gewoon scrollen), maar schakelt de eigen pinch-zoom/dubbeltik-zoom
+     van de browser uit: dat gebaar wordt volledig afgehandeld door de
+     eigen pointer-gebaseerde pinch-logica (zie wireDocumentPointerGestures
+     in editor.js), zodat het nooit conflicteert met tekenen of met
+     de zoom van de pagina zelf. */
+  touch-action: pan-x pan-y;
+}
+
+.editor-content {
+  position: relative;
+  z-index: 1;
+  padding: 56px 64px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--md-sys-color-on-surface);
+  outline: none;
+  min-height: 300px;
+}
+.editor-content::after {
+  /* dwingt clearfix zodat zwevende afbeeldingen de werkveld-hoogte meetellen */
+  content: '';
+  display: block;
+  clear: both;
+}
+
+@media (max-width: 640px) {
+  .editor-page-wrapper {
+    margin: 16px 8px 100px;
+    border-radius: var(--md-sys-shape-corner-medium);
+  }
+  .editor-content {
+    padding: 28px 20px;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Pen-canvas
+   --------------------------------------------------------------------- */
+.pen-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  touch-action: none;
+}
+.pen-canvas.active {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+/* ---------------------------------------------------------------------
+   Afbeeldingen in het werkveld
+   --------------------------------------------------------------------- */
+.nrs-image {
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+  max-width: 100%;
+  line-height: 0;
+}
+.nrs-image[data-align='left'] {
+  float: left;
+  margin: 4px 18px 10px 0;
+  clear: left;
+}
+.nrs-image[data-align='right'] {
+  float: right;
+  margin: 4px 0 10px 18px;
+  clear: right;
+}
+.nrs-image[data-align='center'] {
+  float: none;
+  display: block;
+  margin: 16px auto;
+}
+
+.nrs-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--md-sys-shape-corner-small);
+  user-select: none;
+  -webkit-user-drag: element;
+}
+
+.nrs-image.selected img {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+.nrs-image.moving img {
+  outline: 2px dashed var(--md-sys-color-tertiary);
+  outline-offset: 2px;
+  cursor: move;
+}
+
+.nrs-image-toolbar {
+  position: absolute;
+  top: -42px;
+  left: 0;
+  display: none;
+  align-items: center;
+  gap: 2px;
+  background: var(--md-sys-color-inverse-surface);
+  border-radius: var(--md-sys-shape-corner-full);
+  padding: 3px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  z-index: 10;
+  white-space: nowrap;
+}
+.nrs-image.selected .nrs-image-toolbar {
+  display: flex;
+}
+
+/* Plain knoppen i.p.v. md-icon-button: md-icon-button rendert zijn
+   icoonkleur via een Shadow-DOM-token (--md-icon-button-icon-color) dat
+   niet automatisch de gewone CSS `color`-eigenschap volgt. Met een
+   gewone <button> + <md-icon> erin hebben we altijd volledige controle
+   over het contrast, wat de leesbaarheid op de donkere balk garandeert. */
+.nrs-image-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--md-sys-color-inverse-on-surface);
+  cursor: pointer;
+  padding: 0;
+}
+.nrs-image-btn md-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+.nrs-image-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.nrs-image-btn:focus-visible {
+  outline: 2px solid var(--md-sys-color-inverse-on-surface);
+  outline-offset: -2px;
+}
+.nrs-image-btn[data-active='true'],
+.nrs-image-btn.active {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+.nrs-image-toolbar-divider {
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.25);
+  margin: 0 2px;
+  flex: 0 0 auto;
+}
+
+.nrs-image-handle {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--md-sys-color-primary);
+  border: 2px solid var(--md-sys-color-surface-container-lowest);
+  cursor: nwse-resize;
+  display: none;
+  z-index: 10;
+}
+.nrs-image.selected .nrs-image-handle {
+  display: block;
+}
+
+/* ---------------------------------------------------------------------
+   Bijsnijd-dialoog
+   --------------------------------------------------------------------- */
+.crop-dialog {
+  --md-dialog-container-min-width: 320px;
+}
+.crop-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.crop-stage {
+  position: relative;
+  display: inline-block;
+  max-width: min(80vw, 480px);
+  max-height: 60vh;
+  line-height: 0;
+}
+.crop-image {
+  display: block;
+  max-width: min(80vw, 480px);
+  max-height: 60vh;
+  width: auto;
+  height: auto;
+  user-select: none;
+}
+.crop-rect {
+  position: absolute;
+  border: 2px solid var(--md-sys-color-primary);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.45);
+  cursor: move;
+  touch-action: none;
+}
+.crop-handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--md-sys-color-primary);
+  border: 2px solid var(--md-sys-color-surface-container-lowest);
+  border-radius: 999px;
+  touch-action: none;
+}
+.crop-handle[data-handle='nw'] { top: -7px; left: -7px; cursor: nwse-resize; }
+.crop-handle[data-handle='ne'] { top: -7px; right: -7px; cursor: nesw-resize; }
+.crop-handle[data-handle='sw'] { bottom: -7px; left: -7px; cursor: nesw-resize; }
+.crop-handle[data-handle='se'] { bottom: -7px; right: -7px; cursor: nwse-resize; }
+
+.crop-hint {
+  color: var(--md-sys-color-on-surface-variant);
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------------
+   Notitie niet gevonden
+   --------------------------------------------------------------------- */
+.editor-missing-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  gap: 12px;
+  font-family: var(--font-body);
+  color: var(--md-sys-color-on-surface);
+  text-align: center;
+  padding: 0 24px;
+  background: var(--md-sys-color-surface);
+}
+.editor-missing-note a {
+  color: var(--md-sys-color-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.editor-missing-note a:hover {
+  text-decoration: underline;
+}
+
+/* ---------------------------------------------------------------------
+   Afdrukken (handmatige Ctrl+P-fallback)
+   De officiële .pdf-export (Exporteren-knop) downloadt nu rechtstreeks
+   een bestand via html2canvas + jsPDF, zie editor.js: exportAsPdf().
+   Deze regels blijven staan zodat een notitie er ook nog netjes uitziet
+   als iemand zelf Ctrl+P / het browser-afdrukmenu gebruikt: header,
+   opmaaklint, mini-browser en dialogen worden dan verborgen en alleen de
+   notitiepagina blijft over.
+   --------------------------------------------------------------------- */
+@media print {
+  .editor-topbar,
+  .editor-toolbar,
+  .minibrowser-pane,
+  .splitter,
+  .save-toast,
+  md-dialog {
+    display: none !important;
+  }
+  .split-container {
+    display: block !important;
+  }
+  .note-pane {
+    overflow: visible !important;
+  }
+  .editor-page-wrapper {
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
+  }
+  .pen-canvas {
+    position: absolute !important;
+  }
+}

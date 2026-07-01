@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NoteRS — Editor</title>
+<meta name="theme-color" content="#1A2A38">
+
+<script>
+  (function () {
+    try {
+      var raw = localStorage.getItem('noters_settings');
+      var s = raw ? JSON.parse(raw) : null;
+      var theme = (s && s.theme) || 'system';
+      var dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.add(dark ? 'theme-dark' : 'theme-light');
+      if (s && s.font === 'roboto') document.documentElement.classList.add('font-roboto');
+      if (dark && s && s.darkBackground === 'wit') document.documentElement.classList.add('page-bg-wit');
+    } catch (e) { /* geen opgeslagen instellingen */ }
+  })();
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=EB+Garamond:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="editor.css">
+
+<script type="importmap">
+{
+  "imports": {
+    "@material/web/": "https://esm.run/@material/web/"
+  }
+}
+</script>
+<script type="module">
+  import '@material/web/all.js';
+  import { styles as typescaleStyles } from '@material/web/typography/md-typescale-styles.js';
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, typescaleStyles.styleSheet];
+</script>
+
+<!-- Voor directe .pdf-download bij Exporteren (zie editor.js: exportAsPdf).
+     UMD-builds, dus ze hangen hun API op aan window.jspdf / window.html2canvas.
+     defer + vóór editor.js in de documentvolgorde garandeert dat ze klaar
+     zijn voordat de module editor.js uitvoert. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/3.0.0/jspdf.umd.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+</head>
+<body class="editor-body">
+
+<div class="editor-shell" id="editor-shell">
+
+  <!-- ===================================================================
+       Header
+       =================================================================== -->
+  <header class="editor-topbar">
+    <div class="editor-topbar-start">
+      <md-icon-button id="editor-close-btn" aria-label="Sluiten">
+        <md-icon>close</md-icon>
+      </md-icon-button>
+      <span class="editor-logo-text">NoteRS</span>
+      <span class="editor-note-title" id="editor-note-title">Notitie</span>
+    </div>
+    <div class="editor-topbar-end">
+      <span class="save-btn-wrap">
+        <md-icon-button id="save-btn" aria-label="Opslaan">
+          <md-icon>save</md-icon>
+        </md-icon-button>
+        <span class="save-dirty-dot hidden" id="save-dirty-dot" aria-hidden="true"></span>
+      </span>
+      <md-icon-button id="export-btn" aria-label="Exporteren">
+        <md-icon>download</md-icon>
+      </md-icon-button>
+      <md-icon-button id="fullscreen-btn" aria-label="Volledig scherm">
+        <md-icon>fullscreen</md-icon>
+      </md-icon-button>
+      <md-outlined-button id="split-toggle-btn" aria-pressed="false">
+        <md-icon slot="icon">search</md-icon>
+        Zoeken
+      </md-outlined-button>
+    </div>
+  </header>
+
+  <div class="save-toast hidden" id="save-toast">Opgeslagen</div>
+
+  <!-- ===================================================================
+       Opmaaklint — alleen de bedieningselementen voor afbeeldingen en
+       pen-modus zitten in deze fase. Tekststijlen, lettertype en kleuren
+       volgen in de "Opmaaklint"-fase.
+       =================================================================== -->
+  <div class="editor-toolbar">
+    <!-- Historie -->
+    <md-icon-button id="undo-btn" aria-label="Ongedaan maken">
+      <md-icon>undo</md-icon>
+    </md-icon-button>
+    <md-icon-button id="redo-btn" aria-label="Opnieuw">
+      <md-icon>redo</md-icon>
+    </md-icon-button>
+
+    <div class="toolbar-divider"></div>
+
+    <!-- Lettertype -->
+    <span class="toolbar-popover-wrap">
+      <button type="button" class="toolbar-dropdown-btn" id="font-name-btn" aria-haspopup="listbox" aria-expanded="false">
+        <span id="font-name-label" style="font-family: var(--font-body);">DM Sans</span>
+        <md-icon class="toolbar-dropdown-caret">arrow_drop_down</md-icon>
+      </button>
+      <div class="toolbar-popover toolbar-popover-list hidden" id="font-name-popover" role="listbox" aria-label="Lettertype">
+        <button type="button" class="toolbar-popover-option" data-font="DM Sans" style="font-family:'DM Sans',sans-serif;">DM Sans</button>
+        <button type="button" class="toolbar-popover-option" data-font="Roboto" style="font-family:'Roboto',sans-serif;">Roboto</button>
+        <button type="button" class="toolbar-popover-option" data-font="EB Garamond" style="font-family:'EB Garamond',serif;">EB Garamond</button>
+        <button type="button" class="toolbar-popover-option" data-font="Georgia" style="font-family:Georgia,serif;">Georgia</button>
+        <button type="button" class="toolbar-popover-option" data-font="Arial" style="font-family:Arial,sans-serif;">Arial</button>
+        <button type="button" class="toolbar-popover-option" data-font="Courier New" style="font-family:'Courier New',monospace;">Courier New</button>
+      </div>
+    </span>
+
+    <div class="font-size-control">
+      <md-icon-button id="font-size-decrease-btn" aria-label="Kleiner lettertype" class="font-size-step-btn">
+        <md-icon>remove</md-icon>
+      </md-icon-button>
+      <input type="number" id="font-size-input" class="font-size-input" value="14" min="6" max="144" aria-label="Lettergrootte in px">
+      <md-icon-button id="font-size-increase-btn" aria-label="Groter lettertype" class="font-size-step-btn">
+        <md-icon>add</md-icon>
+      </md-icon-button>
+      <span class="toolbar-popover-wrap">
+        <md-icon-button id="font-size-menu-btn" aria-label="Lettergrootte kiezen" aria-haspopup="listbox" aria-expanded="false">
+          <md-icon>arrow_drop_down</md-icon>
+        </md-icon-button>
+        <div class="toolbar-popover toolbar-popover-list toolbar-popover-narrow hidden" id="font-size-popover" role="listbox" aria-label="Lettergrootte"></div>
+      </span>
+    </div>
+
+    <div class="toolbar-divider"></div>
+
+    <!-- Stijlen -->
+    <md-icon-button toggle id="bold-btn" aria-label="Vet">
+      <md-icon>format_bold</md-icon>
+      <md-icon slot="selected">format_bold</md-icon>
+    </md-icon-button>
+    <md-icon-button toggle id="italic-btn" aria-label="Cursief">
+      <md-icon>format_italic</md-icon>
+      <md-icon slot="selected">format_italic</md-icon>
+    </md-icon-button>
+    <md-icon-button toggle id="underline-btn" aria-label="Onderstrepen">
+      <md-icon>format_underlined</md-icon>
+      <md-icon slot="selected">format_underlined</md-icon>
+    </md-icon-button>
+    <md-icon-button toggle id="strike-btn" aria-label="Doorhalen">
+      <md-icon>strikethrough_s</md-icon>
+      <md-icon slot="selected">strikethrough_s</md-icon>
+    </md-icon-button>
+
+    <div class="toolbar-divider"></div>
+
+    <!-- Tekstkleur -->
+    <span class="toolbar-popover-wrap">
+      <md-icon-button id="text-color-btn" aria-label="Tekstkleur" aria-haspopup="true" aria-expanded="false">
+        <span class="text-color-swatch-icon">
+          <md-icon>format_color_text</md-icon>
+          <span class="text-color-indicator is-auto" id="text-color-indicator"></span>
+        </span>
+      </md-icon-button>
+      <div class="toolbar-popover toolbar-popover-colors hidden" id="text-color-popover">
+        <div class="color-popover-row">
+          <button type="button" class="pen-swatch pen-swatch-auto" data-color="currentColor" aria-label="Automatisch" title="Automatisch"></button>
+          <button type="button" class="pen-swatch" data-color="#1A2A38" style="--swatch-color:#1A2A38" aria-label="Inktblauw" title="Inktblauw"></button>
+          <button type="button" class="pen-swatch" data-color="#BA1A1A" style="--swatch-color:#BA1A1A" aria-label="Rood" title="Rood"></button>
+          <button type="button" class="pen-swatch" data-color="#35597D" style="--swatch-color:#35597D" aria-label="Blauw" title="Blauw"></button>
+          <button type="button" class="pen-swatch" data-color="#715A2E" style="--swatch-color:#715A2E" aria-label="Amber" title="Amber"></button>
+        </div>
+        <div class="color-popover-row color-popover-recent" id="text-color-recent-row"></div>
+        <div class="color-popover-row color-custom-row">
+          <label class="pen-custom-color-label" aria-label="Aangepaste kleur">
+            <input type="color" id="text-color-custom-input" value="#1A2A38">
+          </label>
+          <span class="color-custom-text md-typescale-body-small">Aangepaste kleur</span>
+        </div>
+      </div>
+    </span>
+
+    <!-- Markeringskleur -->
+    <span class="toolbar-popover-wrap">
+      <md-icon-button id="highlight-color-btn" aria-label="Markeringskleur" aria-haspopup="true" aria-expanded="false">
+        <span class="text-color-swatch-icon">
+          <md-icon>format_color_fill</md-icon>
+          <span class="text-color-indicator is-none" id="highlight-color-indicator"></span>
+        </span>
+      </md-icon-button>
+      <div class="toolbar-popover toolbar-popover-colors hidden" id="highlight-color-popover">
+        <div class="color-popover-row">
+          <button type="button" class="pen-swatch pen-swatch-none" data-color="transparent" aria-label="Geen" title="Geen"></button>
+          <button type="button" class="pen-swatch" data-color="#FFF3B0" style="--swatch-color:#FFF3B0" aria-label="Geel" title="Geel"></button>
+          <button type="button" class="pen-swatch" data-color="#CFE5FF" style="--swatch-color:#CFE5FF" aria-label="Blauw" title="Blauw"></button>
+          <button type="button" class="pen-swatch" data-color="#CFF4D2" style="--swatch-color:#CFF4D2" aria-label="Groen" title="Groen"></button>
+          <button type="button" class="pen-swatch" data-color="#FBDFA6" style="--swatch-color:#FBDFA6" aria-label="Amber" title="Amber"></button>
+        </div>
+        <div class="color-popover-row color-popover-recent" id="highlight-color-recent-row"></div>
+        <div class="color-popover-row color-custom-row">
+          <label class="pen-custom-color-label" aria-label="Aangepaste kleur">
+            <input type="color" id="highlight-color-custom-input" value="#FFF3B0">
+          </label>
+          <span class="color-custom-text md-typescale-body-small">Aangepaste kleur</span>
+        </div>
+      </div>
+    </span>
+
+    <div class="toolbar-divider"></div>
+
+    <input type="file" id="image-file-input" accept="image/*" class="hidden">
+    <md-icon-button id="insert-image-btn" aria-label="Afbeelding invoegen">
+      <md-icon>add_photo_alternate</md-icon>
+    </md-icon-button>
+
+    <div class="toolbar-divider"></div>
+
+    <md-icon-button toggle id="pen-toggle-btn" aria-label="Pen-modus" aria-label-selected="Pen-modus uit">
+      <md-icon>draw</md-icon>
+      <md-icon slot="selected">draw</md-icon>
+    </md-icon-button>
+
+    <div class="pen-toolbar hidden" id="pen-toolbar">
+      <div class="pen-color-row" role="radiogroup" aria-label="Penkleur">
+        <button type="button" class="pen-swatch active" data-color="#1A2A38" style="--swatch-color:#1A2A38" aria-label="Inktblauw"></button>
+        <button type="button" class="pen-swatch" data-color="#BA1A1A" style="--swatch-color:#BA1A1A" aria-label="Rood"></button>
+        <button type="button" class="pen-swatch" data-color="#35597D" style="--swatch-color:#35597D" aria-label="Blauw"></button>
+        <button type="button" class="pen-swatch" data-color="#715A2E" style="--swatch-color:#715A2E" aria-label="Amber"></button>
+        <button type="button" class="pen-swatch" data-color="#1E7B34" style="--swatch-color:#1E7B34" aria-label="Groen"></button>
+        <label class="pen-custom-color-label" aria-label="Aangepaste kleur">
+          <input type="color" id="pen-custom-color" value="#1A2A38">
+        </label>
+      </div>
+
+      <div class="pen-width-row">
+        <md-icon class="pen-width-icon">line_weight</md-icon>
+        <md-slider id="pen-width-slider" min="1" max="24" value="4" labeled></md-slider>
+        <span class="pen-width-value" id="pen-width-value">4px</span>
+      </div>
+
+      <md-icon-button toggle id="pen-eraser-btn" aria-label="Gum" aria-label-selected="Gum actief">
+        <md-icon>ink_eraser</md-icon>
+        <md-icon slot="selected">ink_eraser</md-icon>
+      </md-icon-button>
+      <md-icon-button id="pen-undo-btn" aria-label="Laatste streek ongedaan maken">
+        <md-icon>undo</md-icon>
+      </md-icon-button>
+      <md-icon-button id="pen-clear-btn" aria-label="Tekening wissen">
+        <md-icon>delete_sweep</md-icon>
+      </md-icon-button>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       Split-screen container: mini-browser (links/onder) + notitie (rechts/boven)
+       =================================================================== -->
+  <div class="split-container" id="split-container">
+
+    <section class="minibrowser-pane" id="minibrowser-pane" aria-label="Mini-browser">
+      <div class="minibrowser-bar">
+        <md-icon class="minibrowser-search-icon">public</md-icon>
+        <input
+          type="text"
+          id="minibrowser-search-input"
+          class="minibrowser-input"
+          placeholder="Zoeken of adres invoeren…">
+        <md-icon-button id="minibrowser-go-btn" aria-label="Ga naar">
+          <md-icon>arrow_forward</md-icon>
+        </md-icon-button>
+      </div>
+      <div class="minibrowser-frame-wrap">
+        <iframe
+          id="minibrowser-frame"
+          class="minibrowser-frame"
+          title="Mini-browser"
+          referrerpolicy="no-referrer"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups">
+        </iframe>
+        <div class="minibrowser-placeholder" id="minibrowser-placeholder">
+          <md-icon class="minibrowser-placeholder-icon">travel_explore</md-icon>
+          <p class="md-typescale-body-medium">Zoek iets op of voer een adres in om te beginnen.</p>
+        </div>
+      </div>
+      <div class="minibrowser-hint">
+        <span class="md-typescale-body-small">Sommige websites kunnen hier niet worden geladen vanwege hun beveiligingsinstellingen.</span>
+        <md-text-button id="minibrowser-open-external-btn" class="hidden">
+          <md-icon slot="icon">open_in_new</md-icon>
+          Open in nieuw tabblad
+        </md-text-button>
+      </div>
+    </section>
+
+    <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Vergroot of verklein de mini-browser"></div>
+
+    <section class="note-pane" id="note-pane" aria-label="Notitie">
+      <div class="editor-page-wrapper" id="editor-page-wrapper">
+        <div
+          class="editor-content"
+          id="editor-content"
+          contenteditable="true"
+          spellcheck="true"
+          aria-label="Notitie-inhoud">
+        </div>
+        <canvas class="pen-canvas" id="pen-canvas" aria-hidden="true"></canvas>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Zoom-control: in-/uitzoomen op het document zelf -->
+  <div class="zoom-control" id="zoom-control">
+    <button type="button" class="zoom-btn" id="zoom-out-btn" aria-label="Uitzoomen">
+      <md-icon>remove</md-icon>
+    </button>
+    <span class="zoom-level-label" id="zoom-level-label" title="Klik om te resetten naar 100%">100%</span>
+    <button type="button" class="zoom-btn" id="zoom-in-btn" aria-label="Inzoomen">
+      <md-icon>add</md-icon>
+    </button>
+  </div>
+</div>
+
+<!-- Exporteren -->
+<md-dialog id="export-dialog">
+  <div slot="headline">Notitie exporteren</div>
+  <div slot="content" class="export-content">
+    <button type="button" class="export-option" id="export-pdf-option">
+      <md-icon class="export-option-icon">picture_as_pdf</md-icon>
+      <span class="export-option-text">
+        <span class="export-option-title">Als .pdf</span>
+        <span class="export-option-desc md-typescale-body-small">Downloadt direct een PDF-bestand van deze notitie.</span>
+      </span>
+    </button>
+    <button type="button" class="export-option" id="export-ntrs-option">
+      <md-icon class="export-option-icon">data_object</md-icon>
+      <span class="export-option-text">
+        <span class="export-option-title">Als .ntrs</span>
+        <span class="export-option-desc md-typescale-body-small">NoteRS-bestand dat je later weer kunt importeren via Instellingen.</span>
+      </span>
+    </button>
+  </div>
+  <div slot="actions">
+    <md-text-button id="export-cancel-btn">Annuleren</md-text-button>
+  </div>
+</md-dialog>
+
+<!-- Niet-opgeslagen wijzigingen -->
+<md-dialog id="unsaved-dialog" type="alert">
+  <div slot="headline">Niet-opgeslagen wijzigingen</div>
+  <div slot="content" class="md-typescale-body-medium">
+    Deze notitie heeft wijzigingen die nog niet zijn opgeslagen. Wil je opslaan voordat je sluit?
+  </div>
+  <div slot="actions">
+    <md-text-button id="unsaved-cancel-btn">Annuleren</md-text-button>
+    <md-text-button id="unsaved-discard-btn">Niet opslaan</md-text-button>
+    <md-filled-button id="unsaved-save-btn">Opslaan en sluiten</md-filled-button>
+  </div>
+</md-dialog>
+
+<!-- Bijsnijd-dialoog --><md-dialog id="crop-dialog" class="crop-dialog">
+  <div slot="headline">Afbeelding bijsnijden</div>
+  <div slot="content" class="crop-content">
+    <div class="crop-stage" id="crop-stage">
+      <img id="crop-image" class="crop-image" alt="">
+      <div class="crop-rect" id="crop-rect">
+        <span class="crop-handle" data-handle="nw"></span>
+        <span class="crop-handle" data-handle="ne"></span>
+        <span class="crop-handle" data-handle="sw"></span>
+        <span class="crop-handle" data-handle="se"></span>
+      </div>
+    </div>
+    <p class="md-typescale-body-small crop-hint">Sleep de rand om te verplaatsen, sleep een hoek om de grootte aan te passen.</p>
+  </div>
+  <div slot="actions">
+    <md-text-button id="crop-cancel-btn">Annuleren</md-text-button>
+    <md-filled-button id="crop-apply-btn">Toepassen</md-filled-button>
+  </div>
+</md-dialog>
+
+<script type="module" src="editor.js"></script>
+</body>
+</html>

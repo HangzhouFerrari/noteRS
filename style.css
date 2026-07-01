@@ -1,0 +1,668 @@
+/* =====================================================================
+   NoteRS — style.css
+   Material 3 Expressive design tokens + layout voor de homepage.
+
+   Kleurkeuze (het "signatuur"-element van dit ontwerp):
+   een inktblauwe primaire kleur met een warme, papierachtige amberkleur
+   als tertiaire kleur — een knipoog naar pen-en-papier, passend bij een
+   notitie-app met een klassieke EB Garamond-titel.
+   ===================================================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+/* ---------------------------------------------------------------------
+   Typografie-instellingen
+   "Titels en knoppen" -> EB Garamond 700 (--font-display)
+   "Overige UI-tekst"   -> DM Sans (standaard) of Roboto (--font-body)
+   --------------------------------------------------------------------- */
+:root {
+  --font-display: 'EB Garamond', serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+html.font-roboto {
+  --font-body: 'Roboto', sans-serif;
+}
+
+:root {
+  /* Brand-typeface (Display/Headline) en Plain-typeface (Title/Body/Label) */
+  --md-ref-typeface-brand: var(--font-display);
+  --md-ref-typeface-plain: var(--font-body);
+
+  /* M3 Expressive shape-systeem: ruimere, "bouncy" hoekvormen */
+  --md-sys-shape-corner-extra-small: 6px;
+  --md-sys-shape-corner-small: 10px;
+  --md-sys-shape-corner-medium: 16px;
+  --md-sys-shape-corner-large: 20px;
+  --md-sys-shape-corner-large-increased: 26px;
+  --md-sys-shape-corner-extra-large: 32px;
+  --md-sys-shape-corner-full: 999px;
+}
+
+/* ---------------------------------------------------------------------
+   Kleurtokens — licht thema
+   --------------------------------------------------------------------- */
+html.theme-light {
+  --md-sys-color-primary: #35597D;
+  --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-primary-container: #CFE5FF;
+  --md-sys-color-on-primary-container: #0B2942;
+
+  --md-sys-color-secondary: #54616F;
+  --md-sys-color-on-secondary: #FFFFFF;
+  --md-sys-color-secondary-container: #D8E3F1;
+  --md-sys-color-on-secondary-container: #111C28;
+
+  --md-sys-color-tertiary: #715A2E;
+  --md-sys-color-on-tertiary: #FFFFFF;
+  --md-sys-color-tertiary-container: #FBDFA6;
+  --md-sys-color-on-tertiary-container: #261A00;
+
+  --md-sys-color-error: #BA1A1A;
+  --md-sys-color-on-error: #FFFFFF;
+  --md-sys-color-error-container: #FFDAD6;
+  --md-sys-color-on-error-container: #410002;
+
+  --md-sys-color-background: #FBF9F6;
+  --md-sys-color-on-background: #1A1C1E;
+  --md-sys-color-surface: #FBF9F6;
+  --md-sys-color-on-surface: #1A1C1E;
+  --md-sys-color-surface-variant: #E0E2E8;
+  --md-sys-color-on-surface-variant: #44474C;
+
+  --md-sys-color-outline: #74777C;
+  --md-sys-color-outline-variant: #C4C6CC;
+
+  --md-sys-color-surface-container-lowest: #FFFFFF;
+  --md-sys-color-surface-container-low: #F4F2EF;
+  --md-sys-color-surface-container: #EEECE9;
+  --md-sys-color-surface-container-high: #E8E6E3;
+  --md-sys-color-surface-container-highest: #E2E0DE;
+
+  --md-sys-color-inverse-surface: #2F3033;
+  --md-sys-color-inverse-on-surface: #F1F0EE;
+  --md-sys-color-inverse-primary: #A1C9F4;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-shadow: #000000;
+}
+
+/* ---------------------------------------------------------------------
+   Kleurtokens — donker thema
+   --------------------------------------------------------------------- */
+html.theme-dark {
+  --md-sys-color-primary: #A1C9F4;
+  --md-sys-color-on-primary: #0A3050;
+  --md-sys-color-primary-container: #1C4769;
+  --md-sys-color-on-primary-container: #CFE5FF;
+
+  --md-sys-color-secondary: #BCC7D6;
+  --md-sys-color-on-secondary: #263240;
+  --md-sys-color-secondary-container: #3C4856;
+  --md-sys-color-on-secondary-container: #D8E3F1;
+
+  --md-sys-color-tertiary: #E4C373;
+  --md-sys-color-on-tertiary: #3D2E04;
+  --md-sys-color-tertiary-container: #574419;
+  --md-sys-color-on-tertiary-container: #FBDFA6;
+
+  --md-sys-color-error: #FFB4AB;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000A;
+  --md-sys-color-on-error-container: #FFDAD6;
+
+  --md-sys-color-background: #101316;
+  --md-sys-color-on-background: #E2E2E5;
+  --md-sys-color-surface: #101316;
+  --md-sys-color-on-surface: #E2E2E5;
+  --md-sys-color-surface-variant: #44474C;
+  --md-sys-color-on-surface-variant: #C4C6CC;
+
+  --md-sys-color-outline: #8E9099;
+  --md-sys-color-outline-variant: #44474C;
+
+  --md-sys-color-surface-container-lowest: #0B0D0F;
+  --md-sys-color-surface-container-low: #181A1D;
+  --md-sys-color-surface-container: #1C1E21;
+  --md-sys-color-surface-container-high: #26282B;
+  --md-sys-color-surface-container-highest: #313336;
+
+  --md-sys-color-inverse-surface: #E2E2E5;
+  --md-sys-color-inverse-on-surface: #2F3033;
+  --md-sys-color-inverse-primary: #35597D;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-shadow: #000000;
+}
+
+/* ---------------------------------------------------------------------
+   Systeemkleur volgen (alleen Windows): gebruikt de CSS-systeemkleur
+   "AccentColor" zodat de primaire kleur de Windows-accentkleur volgt.
+   Browserondersteuning varieert; op Android is dit niet mogelijk omdat
+   browsers geen toegang geven tot de Material You-systeemkleur.
+   --------------------------------------------------------------------- */
+html.use-system-accent {
+  --md-sys-color-primary: AccentColor;
+  --md-sys-color-on-primary: AccentColorText;
+}
+
+/* ---------------------------------------------------------------------
+   Accentkleuren (Material You-stijl)
+   Alternatieve primaire kleuren die de gebruiker handmatig kan kiezen in
+   Instellingen > Weergave, als alternatief voor de standaard inktblauwe
+   kleur. JS zorgt dat deze klassen nooit tegelijk met .use-system-accent
+   actief zijn (handmatige keuze geldt alleen als "systeemkleuren volgen"
+   uit staat).
+   --------------------------------------------------------------------- */
+html.accent-groen.theme-light {
+  --md-sys-color-primary: #2E6B4F;
+  --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-primary-container: #B6F0CB;
+  --md-sys-color-on-primary-container: #002113;
+}
+html.accent-groen.theme-dark {
+  --md-sys-color-primary: #9BD5AE;
+  --md-sys-color-on-primary: #00391F;
+  --md-sys-color-primary-container: #1D5235;
+  --md-sys-color-on-primary-container: #B6F0CB;
+}
+
+html.accent-paars.theme-light {
+  --md-sys-color-primary: #6750A4;
+  --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-primary-container: #EADDFF;
+  --md-sys-color-on-primary-container: #21005D;
+}
+html.accent-paars.theme-dark {
+  --md-sys-color-primary: #D0BCFF;
+  --md-sys-color-on-primary: #381E72;
+  --md-sys-color-primary-container: #4F378B;
+  --md-sys-color-on-primary-container: #EADDFF;
+}
+
+html.accent-roze.theme-light {
+  --md-sys-color-primary: #984063;
+  --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-primary-container: #FFD9E3;
+  --md-sys-color-on-primary-container: #3E001D;
+}
+html.accent-roze.theme-dark {
+  --md-sys-color-primary: #FFB0CD;
+  --md-sys-color-on-primary: #5E1133;
+  --md-sys-color-primary-container: #7A2949;
+  --md-sys-color-on-primary-container: #FFD9E3;
+}
+
+html.accent-oranje.theme-light {
+  --md-sys-color-primary: #9C4500;
+  --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-primary-container: #FFDBC8;
+  --md-sys-color-on-primary-container: #341100;
+}
+html.accent-oranje.theme-dark {
+  --md-sys-color-primary: #FFB68C;
+  --md-sys-color-on-primary: #552000;
+  --md-sys-color-primary-container: #7A2E00;
+  --md-sys-color-on-primary-container: #FFDBC8;
+}
+
+html.accent-teal.theme-light {
+  --md-sys-color-primary: #006A6A;
+  --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-primary-container: #6FF7F6;
+  --md-sys-color-on-primary-container: #002020;
+}
+html.accent-teal.theme-dark {
+  --md-sys-color-primary: #4DDADA;
+  --md-sys-color-on-primary: #003737;
+  --md-sys-color-primary-container: #004F4F;
+  --md-sys-color-on-primary-container: #6FF7F6;
+}
+
+html.accent-rood.theme-light {
+  --md-sys-color-primary: #904A42;
+  --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-primary-container: #FFDAD4;
+  --md-sys-color-on-primary-container: #3A0905;
+}
+html.accent-rood.theme-dark {
+  --md-sys-color-primary: #FFB4A8;
+  --md-sys-color-on-primary: #561E16;
+  --md-sys-color-primary-container: #73342A;
+  --md-sys-color-on-primary-container: #FFDAD4;
+}
+
+html.accent-indigo.theme-light {
+  --md-sys-color-primary: #4F5B92;
+  --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-primary-container: #DDE1FF;
+  --md-sys-color-on-primary-container: #06163F;
+}
+html.accent-indigo.theme-dark {
+  --md-sys-color-primary: #B8C3FF;
+  --md-sys-color-on-primary: #1E2D60;
+  --md-sys-color-primary-container: #364379;
+  --md-sys-color-on-primary-container: #DDE1FF;
+}
+
+.accent-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.accent-swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background: var(--swatch-color);
+  cursor: pointer;
+  padding: 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.accent-swatch.active {
+  border-color: var(--md-sys-color-on-surface);
+}
+.accent-swatch:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+.accent-swatch-row.disabled-by-system {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------
+   Basislaag
+   --------------------------------------------------------------------- */
+body {
+  background: var(--md-sys-color-background);
+  color: var(--md-sys-color-on-background);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Topbar
+   --------------------------------------------------------------------- */
+.topbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 12px 16px;
+}
+.topbar-actions {
+  display: flex;
+  gap: 4px;
+}
+
+/* ---------------------------------------------------------------------
+   Hoofdinhoud (homepage)
+   --------------------------------------------------------------------- */
+.home-main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 6vh 20px 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.logo-wrap {
+  margin-bottom: 32px;
+}
+.logo {
+  width: min(70vw, 280px);
+  height: auto;
+  display: block;
+}
+.logo-text {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 56px;
+  fill: var(--md-sys-color-primary);
+}
+
+.action-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 40px;
+}
+.search-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 420px;
+}
+.action-row md-filled-button {
+  flex: 0 0 auto;
+  --md-sys-shape-corner-full: 999px;
+}
+
+@media (max-width: 480px) {
+  .action-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .search-field,
+  .action-row md-filled-button {
+    width: 100%;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Notitielijst
+   --------------------------------------------------------------------- */
+.note-section {
+  width: 100%;
+}
+
+.note-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.note-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.note-item:hover,
+.note-item:focus-visible {
+  background: var(--md-sys-color-surface-container);
+  border-color: var(--md-sys-color-outline);
+}
+.note-item:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.note-item-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.note-item-title {
+  margin: 0 0 2px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  color: var(--md-sys-color-on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.note-item-preview {
+  margin: 0 0 4px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.note-item-date {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--md-sys-color-outline);
+}
+
+.note-delete-btn {
+  flex: 0 0 auto;
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .note-delete-btn {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+  .note-item:hover .note-delete-btn,
+  .note-item:focus-within .note-delete-btn {
+    opacity: 1;
+  }
+}
+
+.note-empty-search {
+  font-family: var(--font-body);
+  color: var(--md-sys-color-on-surface-variant);
+  text-align: center;
+  padding: 24px 0;
+}
+
+/* ---------------------------------------------------------------------
+   Lege staat (geen notities / lege prullenbak)
+   --------------------------------------------------------------------- */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 48px 16px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.empty-icon {
+  font-size: 40px;
+  width: 40px;
+  height: 40px;
+  color: var(--md-sys-color-outline);
+  margin-bottom: 8px;
+}
+.empty-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 20px;
+  color: var(--md-sys-color-on-surface);
+}
+.empty-body {
+  margin: 0;
+  max-width: 320px;
+}
+
+/* ---------------------------------------------------------------------
+   Prullenbak-dialoog
+   --------------------------------------------------------------------- */
+.trash-dialog {
+  --md-dialog-container-min-width: 420px;
+}
+.trash-headline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-display);
+}
+.trash-content {
+  width: min(420px, 80vw);
+  height: min(420px, 60vh);
+  overflow-y: auto;
+}
+.trash-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.trash-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  cursor: default;
+}
+.trash-item-info {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.trash-item-title {
+  margin: 0 0 2px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--md-sys-color-on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trash-item-meta {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.danger-button {
+  --md-filled-button-container-color: var(--md-sys-color-error);
+  --md-filled-button-label-text-color: var(--md-sys-color-on-error);
+}
+
+/* ---------------------------------------------------------------------
+   Instellingen-dialoog
+   --------------------------------------------------------------------- */
+.settings-dialog {
+  --md-dialog-container-min-width: 600px;
+}
+.settings-content {
+  display: flex;
+  gap: 28px;
+  width: min(600px, 84vw);
+  height: min(480px, 70vh);
+}
+.settings-nav {
+  flex: 0 0 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.settings-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  background: transparent;
+  border-radius: var(--md-sys-shape-corner-full);
+  padding: 10px 16px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  text-align: left;
+}
+.settings-nav-item:hover {
+  background: var(--md-sys-color-surface-container-high);
+}
+.settings-nav-item.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.settings-panels {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-right: 4px;
+}
+.settings-heading {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--md-sys-color-on-surface);
+}
+.radio-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.radio-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.setting-row-column {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.setting-text {
+  min-width: 0;
+}
+.setting-label {
+  margin: 0 0 2px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+}
+.setting-helper {
+  margin: 0 0 12px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.settings-select {
+  width: 100%;
+  max-width: 280px;
+}
+.settings-panel md-outlined-button,
+.settings-panel md-filled-button {
+  margin-top: 2px;
+}
+
+@media (max-width: 640px) {
+  .settings-content {
+    flex-direction: column;
+    width: min(420px, 90vw);
+    height: min(560px, 80vh);
+  }
+  .settings-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex: 0 0 auto;
+  }
+}
