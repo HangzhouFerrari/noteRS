@@ -47,6 +47,13 @@
      zijn voordat de module editor.js uitvoert. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/3.0.0/jspdf.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+
+<!-- Voor het lees-/zoekpaneel (mini-browser): marked zet de Markdown die
+     de Reader-API teruggeeft om naar HTML; DOMPurify ontsmet die HTML
+     voordat we hem tonen, aangezien het om ongefilterde content van
+     willekeurige externe websites gaat. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/13.0.2/marked.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" defer></script>
 </head>
 <body class="editor-body">
 
@@ -269,27 +276,40 @@
           <md-icon>arrow_forward</md-icon>
         </md-icon-button>
       </div>
-      <div class="minibrowser-frame-wrap">
-        <iframe
-          id="minibrowser-frame"
-          class="minibrowser-frame"
-          title="Mini-browser"
-          referrerpolicy="no-referrer"
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups">
-        </iframe>
+
+      <div class="minibrowser-body" id="minibrowser-body">
         <div class="minibrowser-placeholder" id="minibrowser-placeholder">
           <md-icon class="minibrowser-placeholder-icon">travel_explore</md-icon>
           <p class="md-typescale-body-medium">Zoek iets op of voer een adres in om te beginnen.</p>
         </div>
-      </div>
-      <div class="minibrowser-hint">
-        <span class="md-typescale-body-small">Sommige websites kunnen hier niet worden geladen vanwege hun beveiligingsinstellingen.</span>
-        <md-text-button id="minibrowser-open-external-btn" class="hidden">
-          <md-icon slot="icon">open_in_new</md-icon>
-          Open in nieuw tabblad
-        </md-text-button>
+
+        <div class="minibrowser-loading hidden" id="minibrowser-loading">
+          <div class="minibrowser-spinner" aria-hidden="true"></div>
+          <p class="md-typescale-body-medium">Bezig met laden…</p>
+        </div>
+
+        <div class="minibrowser-error hidden" id="minibrowser-error">
+          <md-icon class="minibrowser-placeholder-icon">error_outline</md-icon>
+          <p class="md-typescale-body-medium" id="minibrowser-error-text"></p>
+          <md-text-button id="minibrowser-error-external-btn" class="hidden">
+            <md-icon slot="icon">open_in_new</md-icon>
+            Open in nieuw tabblad
+          </md-text-button>
+        </div>
+
+        <div class="minibrowser-results hidden" id="minibrowser-results"></div>
+
+        <div class="minibrowser-reader hidden" id="minibrowser-reader">
+          <button type="button" class="minibrowser-back-btn hidden" id="minibrowser-back-btn">
+            <md-icon>arrow_back</md-icon> Terug naar resultaten
+          </button>
+          <h2 class="minibrowser-reader-title" id="minibrowser-reader-title"></h2>
+          <a class="minibrowser-reader-source" id="minibrowser-reader-source" target="_blank" rel="noopener noreferrer"></a>
+          <div class="minibrowser-reader-content" id="minibrowser-reader-content"></div>
+        </div>
       </div>
     </section>
+
 
     <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Vergroot of verklein de mini-browser"></div>
 
