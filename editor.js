@@ -965,40 +965,170 @@ function wireZoomControls() {
 
 let splitActive = false;
 let currentMinibrowserUrl = null;
+let lastSearchResults = [];
+let lastSearchQuery = '';
 
-function getSearchEngineUrl() {
-  let settings = {};
+function looksLikeUrl(value) {
+  if (/^https?:\/\//i.test(value)) return true;
+  return /^[\w-]+(\.[\w-]+)+(\/.*)?$/i.test(value) && !value.includes(' ');
+}
+
+function normalizeToUrl(value) {
+  return /^https?:\/\//i.test(value) ? value : 'https://' + value;
+}
+
+// ---------------------------------------------------------------------
+// Mini-browser UI-status
+// Geen iframe meer: dit paneel toont ofwel een placeholder, een
+// laad-indicator, een foutmelding, een lijst zoekresultaten, of de
+// leesweergave van één pagina — precies één daarvan tegelijk.
+// ---------------------------------------------------------------------
+
+function setMinibrowserView(view) {
+  const ids = ['minibrowser-placeholder', 'minibrowser-loading', 'minibrowser-error', 'minibrowser-results', 'minibrowser-reader'];
+  ids.forEach((id) => document.getElementById(id).classList.toggle('hidden', id !== view));
+}
+
+function showMinibrowserError(message, externalUrl) {
+  document.getElementById('minibrowser-error-text').textContent = message;
+  const externalBtn = document.getElementById('minibrowser-error-external-btn');
+  if (externalUrl) {
+    externalBtn.classList.remove('hidden');
+    externalBtn.onclick = () => window.open(externalUrl, '_blank', 'noopener');
+  } else {
+    externalBtn.classList.add('hidden');
+  }
+  setMinibrowserView('minibrowser-error');
+}
+
+// ---------------------------------------------------------------------
+// Jina Reader: haalt een leesbare tekstversie van een URL op, of
+// doorzoekt het web en geeft de top-resultaten terug als tekst. Er wordt
+// niets ingebed — de tekst wordt na omzetting naar HTML (en ontsmetting
+// via DOMPurify) gewoon in dit paneel gezet, dus X-Frame-Options/CSP van
+// de bronwebsite speelt hier geen rol.
+// Standaard (platte-tekst) respons-formaat, zonder extra headers nodig:
+//   Title: ...
+//   URL Source: ...
+//   Markdown Content:
+//   <inhoud>
+// ---------------------------------------------------------------------
+
+function parseJinaBlock(text, fallbackUrl) {
+  const titleMatch = text.match(/^Title:\s*(.*)$/m);
+  const sourceMatch = text.match(/^URL Source:\s*(.*)$/m);
+  const markerIdx = text.indexOf('Markdown Content:');
+  const content = markerIdx !== -1 ? text.slice(markerIdx + 'Markdown Content:'.length).trim() : text.trim();
+  return {
+    title: titleMatch ? titleMatch[1].trim() : (fallbackUrl || 'Zonder titel'),
+    url: sourceMatch ? sourceMatch[1].trim() : (fallbackUrl || ''),
+    content,
+  };
+}
+
+function parseJinaSearchResults(text) {
+  const blocks = text.split(/(?=^Title:\s*)/m).map((b) => b.trim()).filter(Boolean);
+  if (blocks.length === 0) return [];
+  return blocks.map((block) => parseJinaBlock(block, '')).filter((r) => r.title || r.content);
+}
+
+function renderMarkdownSafely(markdown) {
+  if (!window.marked || !window.DOMPurify) {
+    // Bibliotheken nog niet geladen (bijv. trage verbinding): toon de
+    // ruwe tekst zodat er in elk geval iets leesbaars staat.
+    const pre = document.createElement('pre');
+    pre.textContent = markdown;
+    return pre.outerHTML;
+  }
+  return window.DOMPurify.sanitize(window.marked.parse(markdown));
+}
+
+async function performMinibrowserSearch(query) {
+  lastSearchQuery = query;
+  setMinibrowserView('minibrowser-loading');
   try {
-    settings = JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) || '{}');
-  } catch { /* val terug op standaard */ }
-
-  switch (settings.searchEngine) {
-    case 'bing': return 'https://www.bing.com/search?q=';
-    case 'duckduckgo': return 'https://html.duckduckgo.com/html/?q=';
-    case 'startpage': return 'https://www.startpage.com/sp/search?query=';
-    default: return 'https://www.google.com/search?q=';
+    const res = await fetch('https://s.jina.ai/' + encodeURIComponent(query));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    lastSearchResults = parseJinaSearchResults(text);
+    renderMinibrowserResults();
+  } catch (err) {
+    console.error('Zoeken via de Reader-dienst is mislukt.', err);
+    showMinibrowserError('Zoeken is niet gelukt. Controleer je internetverbinding en probeer het opnieuw.');
   }
 }
 
-function navigateMinibrowser(rawInput) {
+async function openMinibrowserReader(url) {
+  setMinibrowserView('minibrowser-loading');
+  currentMinibrowserUrl = url;
+  try {
+    const res = await fetch('https://r.jina.ai/' + url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    const parsed = parseJinaBlock(text, url);
+    renderMinibrowserReader(parsed);
+  } catch (err) {
+    console.error('Pagina laden via de Reader-dienst is mislukt.', err);
+    showMinibrowserError('Deze pagina kon niet worden geladen.', url);
+  }
+}
+
+function renderMinibrowserResults() {
+  const container = document.getElementById('minibrowser-results');
+  container.innerHTML = '';
+
+  if (lastSearchResults.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'minibrowser-empty';
+    empty.textContent = 'Geen resultaten gevonden voor "' + lastSearchQuery + '".';
+    container.appendChild(empty);
+  } else {
+    lastSearchResults.slice(0, 8).forEach((r) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'minibrowser-result-card';
+
+      const title = document.createElement('p');
+      title.className = 'minibrowser-result-title';
+      title.textContent = r.title;
+
+      const url = document.createElement('p');
+      url.className = 'minibrowser-result-url';
+      url.textContent = r.url;
+
+      const snippet = document.createElement('p');
+      snippet.className = 'minibrowser-result-snippet';
+      snippet.textContent = r.content.replace(/\s+/g, ' ').trim().slice(0, 160);
+
+      card.append(title, url, snippet);
+      card.addEventListener('click', () => openMinibrowserReader(r.url));
+      container.appendChild(card);
+    });
+  }
+
+  setMinibrowserView('minibrowser-results');
+}
+
+function renderMinibrowserReader(parsed) {
+  document.getElementById('minibrowser-reader-title').textContent = parsed.title;
+  const sourceLink = document.getElementById('minibrowser-reader-source');
+  sourceLink.textContent = parsed.url;
+  sourceLink.href = parsed.url;
+  document.getElementById('minibrowser-reader-content').innerHTML = renderMarkdownSafely(parsed.content);
+  document.getElementById('minibrowser-back-btn').classList.toggle('hidden', lastSearchResults.length === 0);
+  setMinibrowserView('minibrowser-reader');
+}
+
+function handleMinibrowserSubmit(rawInput) {
   const value = (rawInput || '').trim();
   if (!value) return;
 
-  let url;
-  if (/^https?:\/\//i.test(value)) {
-    url = value;
-  } else if (/^[\w-]+(\.[\w-]+)+(\/.*)?$/i.test(value) && !value.includes(' ')) {
-    url = 'https://' + value;
+  if (looksLikeUrl(value)) {
+    lastSearchResults = [];
+    openMinibrowserReader(normalizeToUrl(value));
   } else {
-    url = getSearchEngineUrl() + encodeURIComponent(value);
+    performMinibrowserSearch(value);
   }
-
-  currentMinibrowserUrl = url;
-  const frame = document.getElementById('minibrowser-frame');
-  frame.src = url;
-  frame.classList.remove('hidden');
-  document.getElementById('minibrowser-placeholder').classList.add('hidden');
-  document.getElementById('minibrowser-open-external-btn').classList.remove('hidden');
 }
 
 function initSplitter() {
@@ -1052,13 +1182,26 @@ function wireSplitScreen() {
   });
 
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') navigateMinibrowser(input.value);
+    if (e.key === 'Enter') handleMinibrowserSubmit(input.value);
   });
   document.getElementById('minibrowser-go-btn').addEventListener('click', () => {
-    navigateMinibrowser(input.value);
+    handleMinibrowserSubmit(input.value);
   });
-  document.getElementById('minibrowser-open-external-btn').addEventListener('click', () => {
-    if (currentMinibrowserUrl) window.open(currentMinibrowserUrl, '_blank', 'noopener');
+  document.getElementById('minibrowser-back-btn').addEventListener('click', renderMinibrowserResults);
+
+  // Links binnen een gelezen artikel navigeren binnen dit paneel verder
+  // (weer via de Reader), in plaats van de hele NoteRS-tab weg te
+  // navigeren naar een externe site.
+  document.getElementById('minibrowser-reader-content').addEventListener('click', (e) => {
+    const link = e.target.closest('a[href]');
+    if (!link) return;
+    e.preventDefault();
+    try {
+      const absoluteUrl = new URL(link.getAttribute('href'), currentMinibrowserUrl || window.location.href).href;
+      openMinibrowserReader(absoluteUrl);
+    } catch {
+      /* ongeldige of niet-oplosbare link; negeer stil */
+    }
   });
 
   initSplitter();
